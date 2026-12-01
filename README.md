@@ -107,7 +107,7 @@ npm run test:all         # все тесты
 
 1. **Workflow** `.github/workflows/deploy.yml` запускается при пуше в `main` или PR.
 2. **Job `test`** — устанавливает зависимости, запускает юнит-тесты (`npm run test`) и E2E-тесты (`npm run test:e2e`).
-3. **Job `build`** — после успешных тестов собирает проект (`npm run build`), передавая переменные `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` из секретов GitHub.
+3. **Job `build`** — после успешных тестов собирает проект (`npm run build`), передавая переменные `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` из секретов GitHub. Экшен `actions/configure-pages@v5` вычисляет `base_path` репозитория и передаёт его в `BASE_PATH`; Vite использует его в `vite.config.js`, поэтому CSS и JS грузятся из `/ИМЯ_РЕПОЗИТОРИЯ/assets/...`, а не из корня домена.
 4. **Job `deploy`** — только для ветки `main`, публикует папку `dist` на GitHub Pages (используются официальные экшены `actions/upload-pages-artifact` и `actions/deploy-pages`).
 
 Для работы деплоя добавьте в **Settings → Secrets and variables → Actions** два секрета:
@@ -115,6 +115,8 @@ npm run test:all         # все тесты
 - `VITE_SUPABASE_ANON_KEY`
 
 Также включите GitHub Pages в **Settings → Pages** → Source: "GitHub Actions".
+
+Если после деплоя не загружается CSS, проверьте в собранном `dist/index.html`, что пути к ресурсам начинаются с `/<имя-репозитория>/assets/`. После исправления сделайте жёсткое обновление страницы (`Ctrl+F5`), чтобы сбросить кэш GitHub Pages.
 
 Проверка безопасности (два аккаунта, RLS) — пошагово в
 [RLS_TESTING.md](RLS_TESTING.md).

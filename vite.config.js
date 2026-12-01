@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite';
 
-// base: для деплоя на GitHub Pages (имя репозитория)
-// В CI можно переопределить через переменную окружения BASE_URL
-const base = process.env.BASE_URL || '/';
+// base: для деплоя на GitHub Pages (имя репозитория).
+// В CI GitHub Actions передаёт BASE_PATH, например /KanjiN5/.
+// Локально и при сборке для корня домена используется '/'.
+const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
   // Позволяем Vite отдавать в браузер переменные из .env как с префиксом VITE_,

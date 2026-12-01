@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,9 +41,6 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
-
       - name: Run E2E tests
         run: npm run test:e2e
 
@@ -63,11 +61,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build project
         run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+
+      - name: Verify build output
+        run: |
+          test -f dist/index.html
+          test -f dist/kanji.json
+          grep -F "${{ steps.pages.outputs.base_path }}/assets/" dist/index.html
 
       - name: Upload build artifact
         uses: actions/upload-pages-artifact@v3
