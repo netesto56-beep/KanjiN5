@@ -43,7 +43,7 @@ import {
   writePending
 } from './lib/offline-store.js';
 
-const kanjiRepo = createKanjiRepository('supabase', { fallbackUrl: 'kanji.json' });
+const kanjiRepo = createKanjiRepository('supabase', { fallbackUrl: '/kanji.json' });
 let progressRepo = null;
 let authService = null;
 
@@ -63,6 +63,7 @@ let authMode = 'signin';     // 'signin' | 'signup'
 let flushTimer = null;
 let retryTimer = null;
 let flushInFlight = false;
+let isSaving = false;        // защита от двойного клика по кнопке оценки
 
 // === INIT ===
 async function init() {
@@ -306,7 +307,9 @@ function bindEvents() {
   });
 
   ratingBtns.forEach(btn => {
-    btn.addEventListener('click', () => selectRating(btn.dataset.rating));
+    btn.addEventListener('click', () => {
+      selectRating(btn.dataset.rating);
+    });
   });
 
   filterBtns.forEach(btn => {
@@ -330,6 +333,9 @@ function bindEvents() {
 
 // === SAVE (оптимистично: сначала интерфейс, потом облако) ===
 async function selectRating(rating) {
+  // Если сохранение уже идёт — игнорируем новое нажатие.
+  if (isSaving) return;
+
   const kanji = allKanji[currentIndex]?.kanji;
   if (!kanji) return;
 
@@ -338,17 +344,38 @@ async function selectRating(rating) {
     return;
   }
 
+  // Сразу включаем блокировку.
+  isSaving = true;
+  ratingBtns.forEach(btn => {
+    btn.disabled = true;
+  });
+
   const userId = currentUserId;
 
-  // 1) Сразу обновляем интерфейс — ошибка сети не должна его откатывать.
+  // Обновляем интерфейс.
   progress[kanji] = rating;
-  ratingBtns.forEach(btn => btn.classList.toggle('selected', btn.dataset.rating === rating));
+
+  ratingBtns.forEach(btn => {
+    btn.classList.toggle(
+      'selected',
+      btn.dataset.rating === rating
+    );
+  });
+
   btnNext.style.display = 'block';
   updateSummary();
   writeProgressCache(userId, progress);
 
-  // 2) Пытаемся сохранить в облако; при ошибке отметка уходит в очередь повтора.
-  await persistRating(userId, kanji, rating);
+  try {
+    await persistRating(userId, kanji, rating);
+  } finally {
+    // Разблокируем кнопки сразу после завершения сохранения.
+    isSaving = false;
+
+    ratingBtns.forEach(btn => {
+      btn.disabled = false;
+    });
+  }
 }
 
 async function persistRating(userId, kanji, rating) {

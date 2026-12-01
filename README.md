@@ -16,25 +16,25 @@ localStorage. Если облако недоступно, интерфейс п�
 ## Запуск
 
 ```bash
-pnpm install      # или npm install
-pnpm dev          # http://127.0.0.1:5173
+npm install
+npm run dev          # http://127.0.0.1:5173
 ```
 
-Сборка: `pnpm build`, предпросмотр сборки: `pnpm preview`.
+Сборка: `npm run build`, предпросмотр сборки: `npm run preview`.
 
 ## Настройка Supabase
 
 ### 1. Переменные окружения
 
 Скопируйте `.env.example` в `.env` и заполните значения из
-**Project Settings → API**. Подойдёт любой из наборов имён:
+**Project Settings → API**:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon или publishable key>
+VITE_SUPABASE_URL=https://<ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon или publishable key>
 ```
 
-или `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
+Для локальной разработки также поддерживаются `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
 ### 2. Схема и права
 
@@ -85,13 +85,36 @@ email, регистрация требует перехода по ссылке 
 ## Скрипты
 
 ```bash
-pnpm dev              # dev-сервер
-pnpm build            # production-сборка в dist/
-pnpm seed:sql         # пересобрать supabase_seed_kanji.sql из kanji.json
-pnpm validate:kanji   # проверить структуру kanji.json перед заливкой
-pnpm check:supabase   # проверить URL, ключ и доступ к таблицам
-pnpm check:rls        # проверить изоляцию данных двумя тестовыми аккаунтами
+npm run dev              # dev-сервер
+npm run build            # production-сборка в dist/
+npm run seed:sql         # пересобрать supabase_seed_kanji.sql из kanji.json
+npm run validate:kanji   # проверить структуру kanji.json перед заливкой
+npm run check:supabase   # проверить URL, ключ и доступ к таблицам
+npm run check:rls        # проверить изоляцию данных двумя тестовыми аккаунтами
 ```
+
+### Тестирование
+
+```bash
+npm run test             # юнит-тесты (Vitest)
+npm run test:e2e         # E2E-тесты (Playwright)
+npm run test:all         # все тесты
+```
+
+### CI/CD и деплой
+
+Проект настроен на автоматический деплой на GitHub Pages через GitHub Actions:
+
+1. **Workflow** `.github/workflows/deploy.yml` запускается при пуше в `main` или PR.
+2. **Job `test`** — устанавливает зависимости, запускает юнит-тесты (`npm run test`) и E2E-тесты (`npm run test:e2e`).
+3. **Job `build`** — после успешных тестов собирает проект (`npm run build`), передавая переменные `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` из секретов GitHub.
+4. **Job `deploy`** — только для ветки `main`, публикует папку `dist` на GitHub Pages (используются официальные экшены `actions/upload-pages-artifact` и `actions/deploy-pages`).
+
+Для работы деплоя добавьте в **Settings → Secrets and variables → Actions** два секрета:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+Также включите GitHub Pages в **Settings → Pages** → Source: "GitHub Actions".
 
 Проверка безопасности (два аккаунта, RLS) — пошагово в
 [RLS_TESTING.md](RLS_TESTING.md).
